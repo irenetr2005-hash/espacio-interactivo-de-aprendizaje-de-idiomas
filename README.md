@@ -6,6 +6,7 @@ Se usa como artefacto de claude.ai: https://claude.ai/artifact/UpBaRT5RncF9pLJ9P
 
 ## Qué incluye
 
+- **Perfiles**: al entrar pregunta si eres Irene o Carla. Cada perfil guarda su propio progreso, palabras, gramática, clases y dudas por separado.
 - **Mi cuaderno**: los apartados del cuaderno *English Master Book*, con ejercicios nuevos en cada tanda, pistas y explicaciones de cada respuesta.
 - **Ruta de lecciones** por niveles, con teoría, práctica y examen de fin de lección.
 - **Gramática** (libro por niveles y fichas propias) y **Mi diccionario** con temas y repaso espaciado.

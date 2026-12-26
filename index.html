@@ -230,6 +230,18 @@ label.f{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:.9r
 .hist td,.hist th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
 .hist td.num{font-variant-numeric:tabular-nums;text-align:right}
 .tablewrap{overflow-x:auto}
+#who[hidden],#app[hidden]{display:none!important}
+#who{position:fixed;inset:0;z-index:30;background:var(--paper);display:grid;place-items:center;overflow:auto;padding-block:max(24px,env(safe-area-inset-top,0px)) max(24px,env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.who-card{width:100%;max-width:520px;display:flex;flex-direction:column;gap:14px;text-align:center;align-items:center}
+.who-card p{max-width:42ch}
+.who-list{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-top:8px}
+.who-btn{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 12px;border:1px solid var(--line);border-radius:16px;background:var(--card);cursor:pointer;color:var(--ink)}
+.who-btn:hover{border-color:var(--accent)}
+.who-btn strong{font-family:var(--f-display);font-size:1.3rem}
+.av{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:var(--f-display);font-weight:800;font-size:1.8rem;flex:none}
+.who-chip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 10px 3px 3px;font-weight:700;cursor:pointer;font-size:.88rem}
+.who-chip .av{width:24px;height:24px;font-size:.75rem}
+@media (max-width:440px){.who-chip .wn{display:none}.who-chip{padding:3px}}
 .why:empty{display:none}
 .why{font-size:.93rem}
 .bktext{display:flex;flex-direction:column;gap:8px;margin-top:12px;max-width:70ch}
@@ -257,10 +269,12 @@ label.f{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:.9r
 details summary{cursor:pointer;font-weight:700}
 </style>
 
-<div class="app" id="app" data-lang="en">
+<div id="who" hidden></div>
+<div class="app" id="app" data-lang="en" hidden>
   <header class="top">
     <div class="brand"><span class="dot" aria-hidden="true"></span>Cuaderno Políglota</div>
     <div class="spacer"></div>
+    <button class="who-chip" id="whoBtn" type="button" title="Cambiar de persona"></button>
     <div class="streak" id="streak" title="Días seguidos estudiando"></div>
     <div class="langsw" role="group" aria-label="Idioma que estudias">
       <button data-l="en" aria-pressed="true">EN</button>
@@ -578,41 +592,70 @@ const BOOK=[{"n": 1, "title": "Bases A1–A2: el esqueleto de la frase inglesa",
 /* ============ almacenamiento ============ */
 const DEF_PROFILE=()=>({lang:'en',level:{en:'A1',fr:'A1'},done:{},exams:[],days:{},rate:0.9,startedAt:today()});
 const S0={profile:DEF_PROFILE(),vocab:{},grammar:{},classes:{},cache:{}};
+const PROFILES=[
+  {id:'irene',name:'Irene',color:'#2650E0',ctx:'Estudia marketing y empieza a trabajar este año. Ha estudiado inglés hasta B1 pero tiene lagunas: le falta vocabulario y le cuesta entender cuando hablan rápido. Le interesan temas cotidianos y de empresa/marketing.'},
+  {id:'carla',name:'Carla',color:'#B8432F',ctx:'Le interesan temas cotidianos.'}];
+const curProfile=()=>PROFILES.find(x=>x.id===Store.pid)||PROFILES[0];
 const Store={
-  mode:'local',db:null,uid:null,state:JSON.parse(JSON.stringify(S0)),chains:{},
-  loadLocal(){try{const raw=localStorage.getItem('cp-state');if(raw){const s=JSON.parse(raw);this.state={...JSON.parse(JSON.stringify(S0)),...s,profile:{...DEF_PROFILE(),...(s.profile||{})}}}}catch(e){}},
-  saveLocal(){try{localStorage.setItem('cp-state',JSON.stringify(this.state))}catch(e){try{const s={...this.state,cache:{}};localStorage.setItem('cp-state',JSON.stringify(s))}catch(_){}}},
+  mode:'local',db:null,uid:null,pid:null,state:JSON.parse(JSON.stringify(S0)),chains:{},
+  lsKey(pid=this.pid){return pid==='irene'?'cp-state':'cp-state-'+pid},
+  loadLocal(){this.state=JSON.parse(JSON.stringify(S0));this.state.profile=DEF_PROFILE();try{const raw=localStorage.getItem(this.lsKey());if(raw){const s=JSON.parse(raw);this.state={...JSON.parse(JSON.stringify(S0)),...s,profile:{...DEF_PROFILE(),...(s.profile||{})}}}}catch(e){}},
+  saveLocal(){const k=this.lsKey();try{localStorage.setItem(k,JSON.stringify(this.state))}catch(e){try{const s={...this.state,cache:{}};localStorage.setItem(k,JSON.stringify(s))}catch(_){}}},
+  peek(pid){try{const s=JSON.parse(localStorage.getItem(this.lsKey(pid))||'null');return s}catch(e){return null}},
+  connect(){return this._c||(this._c=(async()=>{
+    if(!window.claude||typeof claude.use!=='function')return false;
+    try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return false;const id=await user.id();if(!id)return false;this.db=db;this.uid=id;return true}catch(e){console.warn('db',e);return false}})())},
   async init(){
-    this.loadLocal();
-    if(!window.claude||typeof claude.use!=='function')return;
-    try{
-      const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
-      if(!db||!user)return;
-      const id=await user.id(); if(!id)return;
-      this.db=db;this.uid=id;
-      await this.pull();
-      this.mode='cloud';
-    }catch(e){console.warn('db',e)}
+    const pid=this.pid;
+    if(!(await this.connect()))return;
+    try{await this.pull(pid);if(pid===this.pid)this.mode='cloud'}catch(e){console.warn('db',e)}
   },
-  pref(){return this.db.doc('data/users/'+this.uid+'/profile')},
-  col(n){return this.pref().collection(n)},
-  async pull(){
-    const p=await this.pref().get();
-    const local=this.state;
-    if(!p.exists){ // primera vez en la nube: sube lo que haya en local
-      await this.pref().set(local.profile);
-      for(const n of ['vocab','grammar','classes','cache'])for(const [k,v] of Object.entries(local[n]))await this.col(n).doc(k).set(v);
+  async switchTo(pid){
+    this.flush();this.pid=pid;this.mode='local';this.loadLocal();
+    await this.init();
+  },
+  pref(pid=this.pid){return this.db.doc('data/users/'+this.uid+'/'+(pid==='irene'?'profile':'profile-'+pid))},
+  col(n,pid=this.pid){return this.pref(pid).collection(n)},
+  async pull(pid){
+    const p=await this.pref(pid).get();
+    if(pid!==this.pid)return;
+    if(!p.exists){ // primera vez en la nube para este perfil: sube lo que haya en local
+      const local=this.state;
+      await this.pref(pid).set(JSON.parse(JSON.stringify(local.profile)));
+      for(const n of ['vocab','grammar','classes','cache'])for(const [k,v] of Object.entries(local[n]))await this.col(n,pid).doc(k).set(JSON.parse(JSON.stringify(v)));
       return;
     }
     const st={profile:{...DEF_PROFILE(),...p.data()},vocab:{},grammar:{},classes:{},cache:{}};
-    for(const n of ['vocab','grammar','classes','cache']){const snap=await this.col(n).get();snap.docs.forEach(d=>st[n][d.id]=JSON.parse(JSON.stringify(d.data())))}
+    for(const n of ['vocab','grammar','classes','cache']){const snap=await this.col(n,pid).get();snap.docs.forEach(d=>st[n][d.id]=JSON.parse(JSON.stringify(d.data())))}
+    if(pid!==this.pid)return;
     this.state=st;this.saveLocal();
   },
   queue(key,fn){const c=(this.chains[key]||Promise.resolve()).then(fn).catch(e=>{console.warn(e);if(e&&e.code==='quota_exceeded')toast('No queda espacio para guardar más.')});this.chains[key]=c;return c},
-  saveProfile(){this.saveLocal();clearTimeout(this._pt);this._pt=setTimeout(()=>{if(this.mode==='cloud'){const data=JSON.parse(JSON.stringify(this.state.profile));this.queue('profile',()=>this.pref().set(data))}},700)},
-  put(n,id,val){this.state[n][id]=val;this.saveLocal();if(this.mode==='cloud'){const v=JSON.parse(JSON.stringify(val));this.queue(n+'/'+id,()=>this.col(n).doc(id).set(v))}},
-  del(n,id){delete this.state[n][id];this.saveLocal();if(this.mode==='cloud')this.queue(n+'/'+id,()=>this.col(n).doc(id).delete())}
+  flush(){if(!this._pend)return;clearTimeout(this._pt);const {pid,prof}=this._pend;this._pend=null;if(this.mode==='cloud'&&pid===this.pid){const d=JSON.parse(JSON.stringify(prof));const ref=this.pref(pid);this.queue(pid+'/profile',()=>ref.set(d))}},
+  saveProfile(){this.saveLocal();clearTimeout(this._pt);this._pend={pid:this.pid,prof:this.state.profile};this._pt=setTimeout(()=>this.flush(),700)},
+  put(n,id,val){this.state[n][id]=val;this.saveLocal();if(this.mode==='cloud'){const v=JSON.parse(JSON.stringify(val));const ref=this.col(n).doc(id);this.queue(this.pid+'/'+n+'/'+id,()=>ref.set(v))}},
+  del(n,id){delete this.state[n][id];this.saveLocal();if(this.mode==='cloud'){const ref=this.col(n).doc(id);this.queue(this.pid+'/'+n+'/'+id,()=>ref.delete())}}
 };
+/* elegir perfil */
+function showWho(cancelable){
+  const w=$('#who');
+  const sum=pid=>{const st=pid===Store.pid?Store.state:Store.peek(pid);if(!st)return 'Empieza desde cero';const nw=Object.keys(st.vocab||{}).length,nc=Object.keys(st.classes||{}).length;return nw||nc?`${nw} palabra${nw===1?'':'s'} · ${nc} clase${nc===1?'':'s'}`:'Empieza desde cero'};
+  w.innerHTML=`<div class="who-card"><span class="label">Cuaderno Políglota</span><h1>¿Quién eres?</h1><p class="muted">Cada persona tiene su propio progreso, palabras, gramática y apuntes. Lo que guarda una no le sale a la otra.</p>
+   <div class="who-list">${PROFILES.map(x=>`<button class="who-btn" type="button" data-pid="${x.id}"><span class="av" style="background:${x.color}">${esc(x.name[0])}</span><strong>${esc(x.name)}</strong><span class="small muted">${esc(sum(x.id))}</span></button>`).join('')}</div>
+   ${cancelable?'<div><button class="btn ghost" type="button" data-wcancel>Cancelar</button></div>':''}</div>`;
+  w.hidden=false;
+  $$('[data-pid]',w).forEach(b=>b.onclick=()=>chooseProfile(b.dataset.pid));
+  const c=$('[data-wcancel]',w);if(c)c.onclick=()=>{w.hidden=true};
+  setTimeout(()=>{const f=$('[data-pid]',w);if(f)f.focus()},0);
+}
+function chooseProfile(pid){
+  $('#who').hidden=true;$('#app').hidden=false;
+  const same=pid===Store.pid;
+  for(const k of Object.keys(UI))if(k!=='route')UI[k]=null;
+  if(Store.pid&&!same&&location.hash&&location.hash!=='#inicio')history.replaceState(null,'','#inicio');
+  const p=Store.switchTo(pid);render();window.scrollTo(0,0);
+  p.then(()=>{if(Store.pid===pid&&Store.mode==='cloud')render()});
+}
 const P=()=>Store.state.profile;
 const curLang=()=>P().lang;
 const lvl=(l=curLang())=>P().level[l]||'A1';
@@ -660,7 +703,7 @@ function learner(lang){
   let rule;
   if(lang==='en'){rule=L==='B2'?'Escribe TODAS las explicaciones en inglés claro y sencillo (nivel B2). Las traducciones de ejemplos, en español.':L==='B1'?'Escribe las explicaciones en español, pero usa los términos gramaticales en inglés y añade alguna frase breve de explicación en inglés sencillo.':'Escribe las explicaciones en español, claras y cercanas.'}
   else{rule=L==='B1'?'Escribe las explicaciones en español, con alguna frase breve en francés sencillo.':'Escribe las explicaciones en español, claras y cercanas.'}
-  return `Contexto: quien aprende es hispanohablante de España, estudia marketing y empieza a trabajar este año. Idioma objetivo: ${LN[lang]}. Nivel actual: ${L} (MCER). Ha estudiado inglés hasta B1 pero tiene lagunas: le falta vocabulario y le cuesta entender cuando hablan rápido. Le interesan temas cotidianos y de empresa/marketing. ${rule} No uses emojis. Trata a la persona de tú y evita marcar género (usa formas neutras o a/o).`;
+  return `Contexto: quien aprende se llama ${curProfile().name} y es hispanohablante de España. Idioma objetivo: ${LN[lang]}. Nivel actual: ${L} (MCER). ${curProfile().ctx} ${rule} No uses emojis. Trata a la persona de tú y evita marcar género (usa formas neutras o a/o).`;
 }
 async function ai(prompt,{json=true,tier='default',signal,images,onText}={}){
   if(!SAMPLE)throw {code:'off'};
@@ -870,9 +913,10 @@ function renderNav(){
   $('#bottom').innerHTML=BOTTOM.map(([k,t,i,m])=>`<a href="#${k}" ${m.includes(r)?'aria-current="page"':''}>${ic(i,22)}${t}</a>`).join('');
   $$('.langsw button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===curLang())));
   $('#app').dataset.lang=curLang();
+  const wb=$('#whoBtn');const cp=curProfile();wb.innerHTML=`<span class="av" style="background:${cp.color}">${esc(cp.name[0])}</span><span class="wn">${esc(cp.name)}</span>`;wb.setAttribute('aria-label',`${cp.name}. Cambiar de persona`);wb.onclick=()=>showWho(true);
   $$('#side a,#bottom a').forEach(a=>a.onclick=()=>{if(a.getAttribute('href')===location.hash){UI.lesson=null;UI.song=null;UI.cls=null;UI.bkSec=null;UI.bkPartMix=null;render();window.scrollTo(0,0)}});
 }
-function render(){UI.route=route();renderNav();renderStreak();TTS.stop();const v=$('#view');VIEWS[UI.route](v);}
+function render(){if(!Store.pid){showWho(false);return}UI.route=route();renderNav();renderStreak();TTS.stop();const v=$('#view');VIEWS[UI.route](v);}
 window.addEventListener('hashchange',()=>{UI.bkSec=null;UI.bkPartMix=null;UI.lastSaved=null;UI.lesson=UI.goLesson||null;UI.goLesson=null;UI.song=null;UI.cls=null;render();window.scrollTo(0,0)});
 $$('.langsw button').forEach(b=>b.onclick=()=>{P().lang=b.dataset.l;Store.saveProfile();UI.lesson=null;UI.song=null;render()});
 const head=(t,p)=>`<div class="pagehead"><span class="label">${LNAME[curLang()]} · nivel ${lvl()}</span><h1>${t}</h1>${p?`<p>${p}</p>`:''}</div>`;
@@ -898,7 +942,7 @@ VIEWS.inicio=v=>{
     <div class="lvlabels" style="--n:${L.length}">${L.map(x=>`<span>${x}</span>`).join('')}</div></div>`};
   v.innerHTML=`
    <div class="hello"><span class="label">${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</span>
-    <h1>Hoy toca <span class="mark">${lang==='en'?'inglés':'francés'}</span></h1>
+    <h1>Hola, ${esc(curProfile().name)}. Hoy toca <span class="mark">${lang==='en'?'inglés':'francés'}</span></h1>
     <p class="muted">Tu plan de 30 minutos. Si un día tienes más tiempo, añade una canción o un examen.</p></div>
    ${aiNote()}
    <section class="card"><div class="row" style="justify-content:space-between"><h2>Plan de hoy</h2><span class="pill">${tasks.filter(t=>t[3]).length}/3 hecho</span></div>
@@ -1786,8 +1830,7 @@ VIEWS.diccionario=v=>{
 
 /* ============ arranque ============ */
 TTS.load();
-Store.loadLocal();
-render();
-Store.init().then(()=>{if(Store.mode==='cloud')render()});
+Store.connect();
+showWho(false);
 initAI();
 </script>
