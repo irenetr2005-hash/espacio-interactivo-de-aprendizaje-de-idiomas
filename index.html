@@ -1569,9 +1569,17 @@ Conversación:
 ${conv}
 
 Devuelve SOLO JSON: {"reply": str, "found": [{"kind": "book"|"ruta"|"ficha", "id": "el id exacto del índice, p. ej. 5.3"}], "propose": null o {"title": "título del apartado nuevo", "part": número de la parte sugerida (1, 2, 3, 4, 5, 6, 11, 12) o 99 para "Mis apartados", "level": "A1|A2|B1|B2|C1", "brief": "qué incluirá, en 1 frase"}}`,{signal:s}));
-    if(!r||!r.reply){return}
-    const found=(r.found||[]).filter(f=>f&&['book','ruta','ficha'].includes(f.kind)&&f.id).map(f=>({kind:f.kind,id:String(f.id)})).filter(f=>pedirLabel(f)).slice(0,4);
-    const propose=r.propose&&r.propose.title?{title:String(r.propose.title),part:+r.propose.part||99,level:r.propose.level||'B1',brief:r.propose.brief||''}:null;
+    if(!r)return;
+    if(!r.reply&&!r.respuesta){box.innerHTML='<p class="err">No he entendido bien la respuesta. Vuelve a enviar tu mensaje.</p>';return}
+    r.reply=r.reply||r.respuesta;
+    const normF=f=>{if(!f)return null;if(typeof f==='string')f={id:f};let id=String(f.id||f.ref||'').trim().replace(/^\[|\]$/g,'');let kind=String(f.kind||f.type||'').toLowerCase();
+      const m=id.match(/^(book|ruta|ficha)\s*:\s*(.+)$/i);if(m){kind=m[1].toLowerCase();id=m[2].trim()}
+      if(!kind)kind=/^\d+\.\d+$|^M\.\d+$/.test(id)?'book':id.startsWith('en-')?'ruta':'ficha';
+      if(kind==='book')id=id.replace(/^(apartado|parte)\s*/i,'');
+      return {kind,id}};
+    const found=[...(Array.isArray(r.found)?r.found:[])].map(normF).filter(f=>f&&['book','ruta','ficha'].includes(f.kind)&&f.id&&pedirLabel(f)).filter((f,k,a)=>a.findIndex(x=>x.kind===f.kind&&x.id===f.id)===k).slice(0,4);
+    const pp=r.propose&&typeof r.propose==='object'?r.propose:null;const partNum=pp?parseInt(String(pp.part||'').replace(/[^0-9]/g,''),10):NaN;
+    const propose=pp&&(pp.title||pp.titulo)?{title:String(pp.title||pp.titulo),part:[1,2,3,4,5,6,11,12,99].includes(partNum)?partNum:99,level:String(pp.level||'B1'),brief:String(pp.brief||pp.description||'')}:null;
     const turnsNow=[...all,{role:'assistant',content:String(r.reply),found,propose}];
     pedirSave(turnsNow);logActivity('pedir');
     box.outerHTML=pedirMsgHTML(turnsNow[turnsNow.length-1],turnsNow.length-1);bind();
