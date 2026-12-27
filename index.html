@@ -900,11 +900,11 @@ function errList(errs){return (errs&&errs.length)?`<ul class="errs">${errs.map(e
 
 /* ============ navegación ============ */
 const NAV=[
- {grp:null,items:[['inicio','Inicio','home'],['cuaderno','Mi cuaderno','bookmark'],['ruta','Ruta de lecciones','path'],['gramatica','Gramática','book'],['dudas','Dudas','chat']]},
+ {grp:null,items:[['inicio','Inicio','home'],['cuaderno','Mi cuaderno','bookmark'],['ruta','Ruta de lecciones','path'],['gramatica','Gramática','book'],['dudas','Dudas','chat'],['pedir','Pedir contenido','spark']]},
  {grp:'Practicar',items:[['rephrasing','Rephrasing','swap'],['traduccion','Traducción','lang'],['vocabulario','Vocabulario','cards'],['listening','Listening','ear'],['examenes','Exámenes','exam'],['clases','Mis clases','notes']]},
  {grp:'Divertido',items:[['canciones','Canciones','music']]},
  {grp:'Mis palabras',items:[['diccionario','Mi diccionario','pen']]}];
-const BOTTOM=[['inicio','Inicio','home',['inicio']],['cuaderno','Cuaderno','bookmark',['cuaderno']],['practicar','Practicar','swap',['practicar','ruta','rephrasing','traduccion','vocabulario','listening','examenes','clases','diccionario']],['dudas','Dudas','chat',['dudas']],['canciones','Canciones','music',['canciones']],['gramatica','Gramática','book',['libro','gramatica']]];
+const BOTTOM=[['inicio','Inicio','home',['inicio']],['cuaderno','Cuaderno','bookmark',['cuaderno']],['practicar','Practicar','swap',['practicar','ruta','rephrasing','traduccion','vocabulario','listening','examenes','clases','diccionario']],['dudas','Dudas','chat',['dudas','pedir']],['canciones','Canciones','music',['canciones']],['gramatica','Gramática','book',['libro','gramatica']]];
 const UI={route:'inicio',lesson:null,song:null,cls:null,bookSel:null};
 function route(){const h=location.hash.slice(1);return VIEWS[h]?h:'inicio'}
 function renderNav(){
@@ -917,7 +917,7 @@ function renderNav(){
   $$('#side a,#bottom a').forEach(a=>a.onclick=()=>{if(a.getAttribute('href')===location.hash){UI.lesson=null;UI.song=null;UI.cls=null;UI.bkSec=null;UI.bkPartMix=null;render();window.scrollTo(0,0)}});
 }
 function render(){if(!Store.pid){showWho(false);return}UI.route=route();renderNav();renderStreak();TTS.stop();const v=$('#view');VIEWS[UI.route](v);}
-window.addEventListener('hashchange',()=>{UI.bkSec=null;UI.bkPartMix=null;UI.lastSaved=null;UI.lesson=UI.goLesson||null;UI.goLesson=null;UI.song=null;UI.cls=null;render();window.scrollTo(0,0)});
+window.addEventListener('hashchange',()=>{UI.bkSec=UI.goBkSec||null;UI.goBkSec=null;UI.bkPartMix=null;UI.lastSaved=null;UI.lesson=UI.goLesson||null;UI.goLesson=null;UI.song=null;UI.cls=null;render();window.scrollTo(0,0)});
 $$('.langsw button').forEach(b=>b.onclick=()=>{P().lang=b.dataset.l;Store.saveProfile();UI.lesson=null;UI.song=null;render()});
 const head=(t,p)=>`<div class="pagehead"><span class="label">${LNAME[curLang()]} · nivel ${lvl()}</span><h1>${t}</h1>${p?`<p>${p}</p>`:''}</div>`;
 
@@ -934,7 +934,7 @@ VIEWS.inicio=v=>{
   const third=[['clases','Repasa tus apuntes de clase y genera ejercicios','clases'],['rephrasing','Rephrasing: escribe una frase de varias formas','rephrasing'],['listening','Listening a velocidad real','listening'],['canciones','Lección con una canción','song'],['traduccion','Traduce un texto corto','traduccion'],['examenes','Examen de fin de lección','exam'],['canciones','Canción del fin de semana','song']][wd];
   const tasks=[
     ['vocabulario',`Repasa vocabulario${due?` (${due} pendiente${due>1?'s':''})`:''}`,'10 min',k.includes('vocab')],
-    lang==='en'?['cuaderno',(()=>{const ps=(BOOK.find(b=>b.n===(P().bkPart||1))||BOOK[0]).sections;const nx=ps.find(x=>!(bkStat(x.id)&&bkStat(x.id).last))||ps[0];return `Cuaderno: ${nx.id} ${nx.title}`})(),'10 min',k.includes('cuaderno')]:['ruta',next?`Lección: ${next.title}`:'Repasa una lección','10 min',k.includes('lesson')],
+    lang==='en'?['cuaderno',(()=>{const ps=(bookParts().find(b=>b.n===(P().bkPart||1))||BOOK[0]).sections;const nx=ps.find(x=>!(bkStat(x.id)&&bkStat(x.id).last))||ps[0];return `Cuaderno: ${nx.id} ${nx.title}`})(),'10 min',k.includes('cuaderno')]:['ruta',next?`Lección: ${next.title}`:'Repasa una lección','10 min',k.includes('lesson')],
     [third[0],third[1],'10 min',k.includes(third[2])]];
   const lvls=LEVELS[lang];
   const bar=l=>{const L=LEVELS[l];return `<div><div class="row" style="justify-content:space-between"><strong>${l==='en'?'Inglés':'Francés'}</strong><span class="small muted">objetivo ${l==='en'?'B2':'B1'}</span></div>
@@ -963,7 +963,7 @@ VIEWS.inicio=v=>{
 };
 
 VIEWS.practicar=v=>{
-  const it=[['ruta','Ruta de lecciones','Lecciones de A1 a B2 con teoría, ejercicios y examen.','path'],['rephrasing','Rephrasing','Escribe una frase de varias formas. Claude te corrige cada versión.','swap'],['traduccion','Traducción','Traduce textos del español y recibe correcciones.','lang'],['vocabulario','Vocabulario','Tarjetas con repaso espaciado y packs por temas.','cards'],['listening','Listening','Diálogos con velocidad ajustable y dictados.','ear'],['examenes','Exámenes','Simulacros con el formato de los exámenes oficiales.','exam'],['clases','Mis clases','Guarda lo que das en clase y practícalo.','notes'],['dudas','Dudas','Pregunta lo que no entiendas: te explico cuándo y por qué se usa.','chat'],['diccionario','Mi diccionario','Todas tus palabras con traducción y ejemplo.','pen']];
+  const it=[['ruta','Ruta de lecciones','Lecciones de A1 a B2 con teoría, ejercicios y examen.','path'],['rephrasing','Rephrasing','Escribe una frase de varias formas. Claude te corrige cada versión.','swap'],['traduccion','Traducción','Traduce textos del español y recibe correcciones.','lang'],['vocabulario','Vocabulario','Tarjetas con repaso espaciado y packs por temas.','cards'],['listening','Listening','Diálogos con velocidad ajustable y dictados.','ear'],['examenes','Exámenes','Simulacros con el formato de los exámenes oficiales.','exam'],['clases','Mis clases','Guarda lo que das en clase y practícalo.','notes'],['dudas','Dudas','Pregunta lo que no entiendas: te explico cuándo y por qué se usa.','chat'],['pedir','Pedir contenido','Pide un tema o un tipo de ejercicio: te digo dónde está o te lo creo.','spark'],['diccionario','Mi diccionario','Todas tus palabras con traducción y ejemplo.','pen']];
   v.innerHTML=head('Practicar','Elige qué quieres entrenar hoy.')+`<div class="hub">${it.map(([k,t,d,i])=>`<a href="#${k}"><span class="ic">${ic(i,22)}</span><span><h3>${t}</h3><span class="small muted">${d}</span></span></a>`).join('')}</div>`;
 };
 VIEWS.libro=v=>{location.replace('#gramatica');return;
@@ -1494,13 +1494,123 @@ function classView(v,id){
   if(UI.autoOrg===id){UI.autoOrg=null;organizeClass(id,$('[data-orgout]',v))}
 }
 
+/* --- apartados creados por la alumna + chat «Pedir contenido» --- */
+function customSecs(){return Object.entries(Store.state.cache).filter(([k,c])=>k.startsWith('csec-')&&c&&c.data).map(([k,c])=>({...c.data,key:k,mine:true}))}
+function bookParts(){const cs=customSecs();const parts=BOOK.map(p=>({...p,sections:[...p.sections,...cs.filter(s=>s.part===p.n)]}));const mine=cs.filter(s=>!BOOK.some(p=>p.n===s.part));if(mine.length)parts.push({n:99,title:'Mis apartados',level:'Creados por ti',sections:mine});return parts}
+const partName=p=>p.n===99?'Mis apartados':'Parte '+p.n;
+function nextSecId(part){
+  const all=bookParts().flatMap(p=>p.sections);
+  if(part===99){let k=1;while(all.some(s=>s.id==='M.'+k))k++;return 'M.'+k}
+  let k=Math.max(0,...all.filter(s=>String(s.id).startsWith(part+'.')).map(s=>parseInt(String(s.id).split('.')[1],10)||0))+1;
+  return part+'.'+k;
+}
+function contentIndex(){
+  const book=bookParts().map(p=>`${partName(p)} (${p.title}): `+p.sections.map(s=>`[book:${s.id}] ${s.title}${s.mine?' (creado por ella)':''}`).join('; ')).join('\n');
+  const ruta=flatUnits('en').map(u=>`[ruta:${u.id}] ${u.level} ${u.title}`).join('; ');
+  const fichas=Object.entries(Store.state.grammar).filter(([,g])=>g.lang==='en').slice(0,80).map(([id,g])=>`[ficha:${id}] ${g.title}`).join('; ');
+  return `CUADERNO «English Master Book» (su libro):\n${book}\n\nRUTA DE LECCIONES DE LA APP:\n${ruta}${fichas?`\n\nSUS FICHAS DE GRAMÁTICA:\n${fichas}`:''}`;
+}
+const PEDIR_SUGG=['Quiero practicar word formation: pasar de sustantivo a adjetivo y adverbio','¿Dónde está la teoría de los phrasal verbs?','Quiero un apartado sobre adjetivos terminados en -ed e -ing','¿Tengo algo para practicar las preposiciones de tiempo?'];
+const pedirTurns=()=>(Store.state.cache['pedir-chat']?.turns)||[];
+function pedirSave(turns){Store.put('cache','pedir-chat',{turns:turns.slice(-30),date:today()})}
+function pedirOpen(kind,id){
+  if(kind==='book'){P().lang='en';UI.goBkSec=id;if(location.hash==='#cuaderno'){UI.bkSec=id;UI.goBkSec=null;render()}else location.hash='cuaderno';return}
+  if(kind==='ruta'){const u=flatUnits('en').find(x=>x.id===id);if(!u)return;P().lang='en';P().level.en=u.level;Store.saveProfile();UI.goLesson=id;location.hash='ruta';return}
+  if(kind==='ficha'){openGrammar('g:'+id)}
+}
+function pedirLabel(f){
+  if(f.kind==='book'){const s=bkSec(f.id);return s?`${s.id} ${s.title}`:null}
+  if(f.kind==='ruta'){const u=flatUnits('en').find(x=>x.id===f.id);return u?`Ruta ${u.level}: ${u.title}`:null}
+  if(f.kind==='ficha'){const g=Store.state.grammar[f.id];return g?`Ficha: ${g.title}`:null}
+  return null;
+}
+function pedirMsgHTML(t,i){
+  if(t.role==='user')return `<div class="qa"><p class="qq">${esc(t.content)}</p></div>`;
+  const found=(t.found||[]).map(f=>({...f,label:pedirLabel(f)})).filter(f=>f.label);
+  const parts=bookParts().filter(p=>p.n!==99);
+  const pr=t.propose;
+  return `<div class="qa" data-turn="${i}"><div class="ans">${fmt(t.content)}</div>
+   ${found.length?`<div class="row">${found.map(f=>`<button class="btn sm" type="button" data-open="${esc(f.kind)}|${esc(f.id)}">${ic('bookmark',14)} Abrir ${esc(f.label)}</button>`).join('')}</div>`:''}
+   ${pr&&!(t.created&&bkSec(t.created))?`<div class="card practice"><span class="label">Apartado nuevo</span><h3>${esc(pr.title)}</h3>${pr.brief?`<p class="small">${esc(pr.brief)}</p>`:''}
+     <label class="f" for="pp-${i}">¿En qué parte de tu cuaderno lo guardo?<select id="pp-${i}">${parts.map(p=>`<option value="${p.n}" ${+pr.part===p.n?'selected':''}>${esc(partName(p))}: ${esc(p.title)}</option>`).join('')}<option value="99" ${+pr.part===99||!parts.some(p=>p.n===+pr.part)?'selected':''}>Mis apartados (sección aparte)</option></select></label>
+     <div class="row"><button class="btn" type="button" data-create="${i}">${ic('spark',16)} Crear teoría y añadirlo</button></div><div data-cout="${i}"></div></div>`:''}
+   ${t.created&&bkSec(t.created)?`<div class="note ok-note row" style="justify-content:space-between"><span>Añadido como <strong>${esc(t.created)} ${esc(bkSec(t.created).title)}</strong>.</span><button class="btn sm" type="button" data-open="book|${esc(t.created)}">Abrir y practicar</button></div>`:''}</div>`;
+}
+VIEWS.pedir=v=>{
+  if(curLang()!=='en'){v.innerHTML=head('Pedir contenido','Este asistente trabaja con tu cuaderno de inglés.')+`<div class="card"><p>Cambia a inglés para pedir contenido nuevo para tu cuaderno.</p><div><button class="btn" type="button" data-toen>Cambiar a inglés</button></div></div>`;$('[data-toen]',v).onclick=()=>{P().lang='en';Store.saveProfile();render()};return}
+  const turns=pedirTurns();
+  v.innerHTML=head('Pedir contenido','Pídeme un tema, una parte de la gramática o un tipo de ejercicio. Te digo si ya está en tu cuaderno y en qué apartado. Si no está, te pregunto dónde guardarlo y te creo la teoría y la práctica.')+aiNote()+`
+   <div class="row tabs"><a class="chip" href="#dudas" aria-pressed="false">Dudas</a><a class="chip" href="#pedir" aria-pressed="true">Pedir contenido</a></div>
+   <section class="card"><div class="stack" data-thread>${turns.map(pedirMsgHTML).join('')}</div>
+    ${turns.length?'':'<p class="muted">Prueba con algo como:</p>'}
+    <div class="row">${PEDIR_SUGG.map(q=>`<button class="chip" type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <label class="f" for="pd-in">¿Qué quieres aprender o practicar?<textarea id="pd-in" rows="3" placeholder="p. ej. Quiero practicar cómo pasar un sustantivo a adjetivo y a adverbio"></textarea></label>
+    <div class="row"><button class="btn" type="button" data-send ${AI==='off'?'disabled':''}>Enviar</button>${turns.length?'<button class="btn ghost sm" type="button" data-clear>Borrar conversación</button>':''}</div><div data-out></div><div data-cf></div></section>`;
+  const thread=$('[data-thread]',v),ta=$('#pd-in',v);
+  const bind=()=>{
+    $$('[data-open]',v).forEach(b=>b.onclick=()=>{const [k,id]=b.dataset.open.split('|');pedirOpen(k,id)});
+    $$('[data-create]',v).forEach(b=>b.onclick=()=>pedirCreate(+b.dataset.create,v));
+  };
+  bind();
+  const go=async q=>{q=q.trim();if(!q||AI==='off')return;ta.value='';
+    const before=pedirTurns();const all=[...before,{role:'user',content:q}];
+    thread.insertAdjacentHTML('beforeend',pedirMsgHTML({role:'user',content:q}));
+    const box=document.createElement('div');thread.appendChild(box);
+    const conv=all.slice(-10).map(t=>`${t.role==='user'?'Ella':'Tú'}: ${t.content}`).join('\n');
+    const r=await runAI(box,'Buscando en tu cuaderno…',s=>ai(`Eres el asistente de contenidos del cuaderno de inglés de ${curProfile().name}. Ella te pide un tema, un tipo de gramática o un tipo de ejercicio.
+Tu trabajo:
+1) Busca si ya está en su contenido (abajo tienes el índice completo). Si está, dile en qué apartado está y qué va a encontrar allí. Si hay varios relacionados, nómbralos (máximo 3), empezando por su cuaderno.
+2) Si no está, o solo aparece de pasada y lo que pide es más concreto, ofrécele crear un apartado nuevo con teoría y práctica, y pregúntale en qué parte de su cuaderno quiere guardarlo (sugiere la más lógica).
+3) Si lo que pide es un TIPO de ejercicio y el tema ya está, dile que dentro de ese apartado puede elegir el punto concreto y el tipo de ejercicio (hay tipos como "Formar palabras", "Rellenar huecos", "Ordenar la frase", "Corregir el error", "Transformar" o "Traducir").
+Responde breve y cercana, en español, en texto plano (puedes usar **negrita** y listas con "- "). No inventes apartados que no estén en el índice.
+${contentIndex()}
+
+Conversación:
+${conv}
+
+Devuelve SOLO JSON: {"reply": str, "found": [{"kind": "book"|"ruta"|"ficha", "id": "el id exacto del índice, p. ej. 5.3"}], "propose": null o {"title": "título del apartado nuevo", "part": número de la parte sugerida (1, 2, 3, 4, 5, 6, 11, 12) o 99 para "Mis apartados", "level": "A1|A2|B1|B2|C1", "brief": "qué incluirá, en 1 frase"}}`,{signal:s}));
+    if(!r||!r.reply){return}
+    const found=(r.found||[]).filter(f=>f&&['book','ruta','ficha'].includes(f.kind)&&f.id).map(f=>({kind:f.kind,id:String(f.id)})).filter(f=>pedirLabel(f)).slice(0,4);
+    const propose=r.propose&&r.propose.title?{title:String(r.propose.title),part:+r.propose.part||99,level:r.propose.level||'B1',brief:r.propose.brief||''}:null;
+    const turnsNow=[...all,{role:'assistant',content:String(r.reply),found,propose}];
+    pedirSave(turnsNow);logActivity('pedir');
+    box.outerHTML=pedirMsgHTML(turnsNow[turnsNow.length-1],turnsNow.length-1);bind();
+  };
+  $('[data-send]',v).onclick=()=>go(ta.value);
+  ta.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))go(ta.value)};
+  $$('[data-q]',v).forEach(b=>b.onclick=()=>go(b.dataset.q));
+  const cl=$('[data-clear]',v);if(cl)cl.onclick=()=>{const cf=$('[data-cf]',v);cf.innerHTML=`<div class="note row"><span>¿Borrar la conversación? Los apartados que hayas creado se quedan en tu cuaderno.</span><button class="btn bad sm" type="button" data-y>Borrar</button><button class="btn ghost sm" type="button" data-n>Cancelar</button></div>`;$('[data-y]',cf).onclick=()=>{pedirSave([]);render()};$('[data-n]',cf).onclick=()=>cf.innerHTML=''};
+};
+async function pedirCreate(i,v){
+  const turns=pedirTurns();const t=turns[i];if(!t||!t.propose)return;
+  const part=+($(`#pp-${i}`,v)||{}).value||99;const out=$(`[data-cout="${i}"]`,v);
+  const conv=turns.slice(Math.max(0,i-6),i+1).map(x=>`${x.role==='user'?'Ella':'Tú'}: ${x.content}`).join('\n');
+  const r=await runAI(out,'Escribiendo la teoría del apartado (puede tardar hasta un minuto)…',s=>ai(`Escribe la teoría de un apartado NUEVO del cuaderno de inglés de ${curProfile().name}: "${t.propose.title}" (nivel ${t.propose.level}). Qué tiene que incluir: ${t.propose.brief}
+Conversación en la que lo pidió:
+${conv}
+${learner('en')}
+Escríbelo en español con ejemplos en inglés, con el mismo estilo que su cuaderno:
+- Empieza con "Para qué sirve y por qué: …".
+- Explica cuándo se usa, por qué (qué matiz aporta) y cómo se forma.
+- Usa tablas: cada fila en una línea, con las columnas separadas por " · " (espacio, punto medio, espacio); la primera fila es la cabecera. Por ejemplo: "Sustantivo · Adjetivo · Adverbio".
+- Listas con "- " al principio de la línea.
+- Incluye "Cuidado:" con los errores típicos de hispanohablantes y "Truco:" para recordarlo.
+- Entre 300 y 700 palabras, sin títulos con #.
+Devuelve SOLO JSON: {"title": "título corto del apartado", "text": "la teoría, con saltos de línea"}`,{signal:s}));
+  if(!r||!r.text)return;
+  const id=nextSecId(part);
+  Store.put('cache','csec-'+id,{data:{id,part,title:String(r.title||t.propose.title),text:String(r.text),level:t.propose.level,page:null,created:today()},date:today()});
+  const nt=pedirTurns().slice();nt[i]={...nt[i],created:id};pedirSave(nt);
+  toast(`Añadido a tu cuaderno como ${id}`);render();
+}
+
 /* --- mi cuaderno (English Master Book) --- */
 const BK_THEMES=['un viaje a Londres','una oficina de marketing','series de Netflix','el gimnasio','una cena con amigos','la universidad','Instagram y TikTok','un piso compartido','una entrevista de trabajo','la familia','el fútbol','cocinar en casa','ir de compras','un concierto','el médico','el aeropuerto','un cumpleaños','el tiempo que hace','mascotas','una startup','el supermercado','la Navidad','un festival de música','el transporte público','una reunión con un cliente','los videojuegos','un verano en la playa','una boda','aprender a conducir','un hotel','el colegio de un hermano pequeño','una mudanza','un partido de pádel','una app nueva','el café de la esquina','un museo','una excursión a la montaña','el teletrabajo','una campaña de publicidad','un restaurante italiano'];
 const BK_NAMES=['Laura','Tom','Mia','Carlos','Emma','Jake','Sofía','Liam','Noah','Zoe','Mr Brown','Ana','Priya','Lucas','Olivia','Ben','Chloe','Daniel','Grace','Leo'];
-const BK_TYPES=[['mix','Mezcla'],['mcq','Elegir la opción'],['fill','Rellenar huecos'],['order','Ordenar la frase'],['error','Corregir el error'],['transform','Transformar'],['translate','Traducir al inglés']];
+const BK_TYPES=[['mix','Mezcla'],['wordform','Formar palabras'],['mcq','Elegir la opción'],['fill','Rellenar huecos'],['order','Ordenar la frase'],['error','Corregir el error'],['transform','Transformar'],['translate','Traducir al inglés']];
 const BK_DIFF=[['easy','Fácil'],['normal','Normal'],['hard','Difícil']];
 const pick=(arr,n)=>arr.slice().sort(()=>Math.random()-.5).slice(0,n);
-const bkAll=()=>BOOK.flatMap(p=>p.sections.map(s=>({...s,part:p.n})));
+const bkAll=()=>bookParts().flatMap(p=>p.sections.map(s=>({...s,part:p.n})));
 const bkSec=id=>bkAll().find(s=>s.id===id);
 const bkStat=key=>Store.state.cache['bk-'+key]||null;
 function bkTextHTML(t){
@@ -1516,7 +1626,7 @@ function bkTextHTML(t){
   flush();return h;
 }
 function bkTypeDesc(type){
-  return {mix:'mezcla variada de todos los tipos (al menos 4 tipos distintos)',mcq:'solo "mcq" (elegir la opción correcta)',fill:'solo "fill" (rellenar huecos)',order:'solo "order" (ordenar las palabras para formar la frase)',error:'solo "error" (encontrar y corregir el error)',transform:'solo "transform" (reescribir la frase siguiendo una instrucción)',translate:'solo "translate" (traducir del español al inglés)'}[type]||'mezcla';
+  return {mix:'mezcla variada de todos los tipos (al menos 4 tipos distintos)',wordform:'solo "fill" al estilo word formation de Cambridge: una frase con ___ y al final, entre paréntesis y en MAYÚSCULAS, la palabra base que hay que transformar (de sustantivo a adjetivo o adverbio, de adverbio a adjetivo, de verbo a sustantivo, con prefijos negativos, etc.); en "explain" indica qué tipo de palabra hace falta y por qué (qué pide el hueco)',mcq:'solo "mcq" (elegir la opción correcta)',fill:'solo "fill" (rellenar huecos)',order:'solo "order" (ordenar las palabras para formar la frase)',error:'solo "error" (encontrar y corregir el error)',transform:'solo "transform" (reescribir la frase siguiendo una instrucción)',translate:'solo "translate" (traducir del español al inglés)'}[type]||'mezcla';
 }
 function bkPrompt({title,theory,focus,type,diff,used,n}){
   const themes=pick(BK_THEMES,3),names=pick(BK_NAMES,4);
@@ -1576,12 +1686,13 @@ VIEWS.cuaderno=v=>{
   if(curLang()!=='en'){v.innerHTML=head('Mi cuaderno','Tu cuaderno (English Master Book) es de inglés.')+`<div class="card"><p>Cambia a inglés para practicar los apartados de tu cuaderno.</p><div><button class="btn" type="button" data-toen>Cambiar a inglés</button></div></div>`;$('[data-toen]',v).onclick=()=>{P().lang='en';Store.saveProfile();render()};return}
   if(UI.bkSec)return bkSectionView(v,UI.bkSec);
   if(UI.bkPartMix)return bkPartView(v,UI.bkPartMix);
-  const pn=UI.bkPart||P().bkPart||1;const part=BOOK.find(p=>p.n===pn)||BOOK[0];
+  const pn=UI.bkPart||P().bkPart||1;const part=bookParts().find(p=>p.n===pn)||BOOK[0];
   const stat=s=>bkStat(s.id);
   v.innerHTML=head('Mi cuaderno','English Master Book: lee la teoría de cada apartado en tu cuaderno y practícala aquí. Cada vez que pides ejercicios se crean nuevos, con frases y situaciones distintas.')+aiNote()+`
-   <div class="row" role="group" aria-label="Parte del cuaderno">${BOOK.map(p=>{const n=p.sections.filter(s=>stat(s)&&stat(s).last).length;return `<button class="chip" type="button" data-pt="${p.n}" aria-pressed="${p.n===part.n}">Parte ${p.n}${n?` · ${n}/${p.sections.length}`:''}</button>`}).join('')}</div>
-   <section class="card"><span class="label">Parte ${part.n} · ${esc(part.level)}</span><h2>${esc(part.title)}</h2>
-    <div class="row"><button class="btn" type="button" data-mix>${ic('spark',16)} Practicar toda la Parte ${part.n} mezclada</button></div>
+   <div class="note small row" style="justify-content:space-between"><span>¿Buscas un tema o un tipo de ejercicio y no sabes dónde está?</span><a class="btn sm ghost" href="#pedir">${ic('spark',14)} Pedir contenido</a></div>
+   <div class="row" role="group" aria-label="Parte del cuaderno">${bookParts().map(p=>{const n=p.sections.filter(s=>stat(s)&&stat(s).last).length;return `<button class="chip" type="button" data-pt="${p.n}" aria-pressed="${p.n===part.n}">${partName(p)}${n?` · ${n}/${p.sections.length}`:''}</button>`}).join('')}</div>
+   <section class="card"><span class="label">${partName(part)} · ${esc(part.level)}</span><h2>${esc(part.title)}</h2>
+    <div class="row"><button class="btn" type="button" data-mix>${ic('spark',16)} Practicar ${part.n===99?'todos mis apartados mezclados':'toda la Parte '+part.n+' mezclada'}</button></div>
     <div class="units">${part.sections.map(s=>{const st=stat(s);return `<button class="unit ${st&&st.last&&st.last.ok/st.last.t>=.7?'done':''}" type="button" data-sec="${esc(s.id)}"><span class="n">${esc(s.id)}</span><span class="t"><strong>${esc(s.title)}</strong><small>${s.page?'Cuaderno pág. '+s.page:''}${st&&st.done?` · ${st.done} ejercicios hechos`:''}</small></span>${st&&st.last?`<span class="pill ${st.last.ok/st.last.t>=.7?'ok':''}">${st.last.ok}/${st.last.t}</span>`:''}</button>`}).join('')}</div></section>`;
   $$('[data-pt]',v).forEach(b=>b.onclick=()=>{UI.bkPart=+b.dataset.pt;P().bkPart=UI.bkPart;Store.saveProfile();render()});
   $$('[data-sec]',v).forEach(b=>b.onclick=()=>{UI.bkSec=b.dataset.sec;render();window.scrollTo(0,0)});
@@ -1589,12 +1700,13 @@ VIEWS.cuaderno=v=>{
 };
 function bkSectionView(v,id){
   const s=bkSec(id);if(!s){UI.bkSec=null;return VIEWS.cuaderno(v)}
-  const part=BOOK.find(p=>p.n===s.part);const secs=part.sections;const k=secs.findIndex(x=>x.id===id);
+  const part=bookParts().find(p=>p.n===s.part);const secs=part.sections;const k=secs.findIndex(x=>x.id===id);
   const st=bkStat(id);const pts=Store.state.cache['bkpts-'+id]?.points||null;
   const f=UI.bkF&&UI.bkF.id===id?UI.bkF:(UI.bkF={id,type:'mix',diff:'normal',focus:''});
-  v.innerHTML=`<button class="back" type="button" data-back>← Parte ${part.n}: ${esc(part.title)}</button>
+  v.innerHTML=`<button class="back" type="button" data-back>← ${partName(part)}: ${esc(part.title)}</button>
    <div class="pagehead"><span class="label">Apartado ${esc(s.id)}${s.page?' · cuaderno pág. '+s.page:''}</span><h1>${esc(s.title)}</h1>${st&&st.done?`<p>Has hecho ${st.done} ejercicios de este apartado${st.last?` · última tanda: ${st.last.ok}/${st.last.t}`:''}.</p>`:''}</div>
-   <details class="card"><summary>Teoría del cuaderno</summary><div class="bktext">${bkTextHTML(s.text)}</div></details>
+   ${s.mine?`<div class="row"><span class="pill acc">Añadido por ti · ${esc(s.created||"")}</span><button class="btn sm ghost" type="button" data-delsec>${ic('trash',14)} Quitar este apartado</button></div><div data-delcf></div>`:''}
+   <details class="card" ${s.mine?'open':''}><summary>${s.mine?'Teoría':'Teoría del cuaderno'}</summary><div class="bktext">${bkTextHTML(s.text)}</div></details>
    <section class="card"><h2>Practicar</h2>
     <span class="label">¿Qué quieres practicar?</span>
     <div class="row" role="group" aria-label="Punto del apartado" data-pts>${['',...(pts||[])].map(p=>`<button class="chip" type="button" data-pf="${esc(p)}" aria-pressed="${f.focus===p}">${p?esc(p):'Todo el apartado'}</button>`).join('')}${pts?'':AI==='ok'?'<span class="small muted" data-ptsload>Buscando los puntos del apartado…</span>':''}</div>
@@ -1604,6 +1716,7 @@ function bkSectionView(v,id){
    <section class="card"><h2>¿Tienes alguna duda?</h2><p class="small muted">Pregunta lo que no te haya quedado claro de este apartado.</p><div data-ask></div></section>
    <div class="row" style="justify-content:space-between">${k>0?`<button class="btn ghost sm" type="button" data-nav="${esc(secs[k-1].id)}">← ${esc(secs[k-1].id)} ${esc(secs[k-1].title)}</button>`:'<span></span>'}${k<secs.length-1?`<button class="btn ghost sm" type="button" data-nav="${esc(secs[k+1].id)}">${esc(secs[k+1].id)} ${esc(secs[k+1].title)} →</button>`:''}</div>`;
   $('[data-back]',v).onclick=()=>{UI.bkSec=null;UI.bkPart=part.n;render()};
+  const ds=$('[data-delsec]',v);if(ds)ds.onclick=()=>{const cf=$('[data-delcf]',v);cf.innerHTML=`<div class="note row"><span>¿Quitar «${esc(s.title)}» de tu cuaderno?</span><button class="btn bad sm" type="button" data-y>Quitar</button><button class="btn ghost sm" type="button" data-n>Cancelar</button></div>`;$('[data-y]',cf).onclick=()=>{Store.del('cache',s.key);UI.bkSec=null;UI.bkPart=part.n===99&&part.sections.length<=1?1:part.n;render();toast('Apartado quitado')};$('[data-n]',cf).onclick=()=>cf.innerHTML=''};
   $$('[data-nav]',v).forEach(b=>b.onclick=()=>{UI.bkSec=b.dataset.nav;render();window.scrollTo(0,0)});
   const bindPts=()=>$$('[data-pf]',v).forEach(b=>b.onclick=()=>{f.focus=b.dataset.pf;$$('[data-pf]',v).forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
   bindPts();bindBkControls(v,f);
@@ -1620,10 +1733,10 @@ function bkSectionView(v,id){
   }
 }
 function bkPartView(v,n){
-  const part=BOOK.find(p=>p.n===n);if(!part){UI.bkPartMix=null;return VIEWS.cuaderno(v)}
+  const part=bookParts().find(p=>p.n===n);if(!part){UI.bkPartMix=null;return VIEWS.cuaderno(v)}
   const f=UI.bkPF&&UI.bkPF.n===n?UI.bkPF:(UI.bkPF={n,type:'mix',diff:'normal',sel:part.sections.map(s=>s.id)});
-  v.innerHTML=`<button class="back" type="button" data-back>← Parte ${part.n}</button>
-   <div class="pagehead"><span class="label">Parte ${part.n} · repaso mezclado</span><h1>${esc(part.title)}</h1><p>Ejercicios de varios apartados a la vez, como en un examen. Elige qué apartados entran.</p></div>
+  v.innerHTML=`<button class="back" type="button" data-back>← ${partName(part)}</button>
+   <div class="pagehead"><span class="label">${partName(part)} · repaso mezclado</span><h1>${esc(part.title)}</h1><p>Ejercicios de varios apartados a la vez, como en un examen. Elige qué apartados entran.</p></div>
    <section class="card"><span class="label">Apartados que entran</span>
     <div class="row">${part.sections.map(s=>`<button class="chip" type="button" data-ps="${esc(s.id)}" aria-pressed="${f.sel.includes(s.id)}">${esc(s.id)} ${esc(s.title.length>28?s.title.slice(0,28)+'…':s.title)}</button>`).join('')}</div>
     ${bkControls(f)}
@@ -1683,6 +1796,7 @@ VIEWS.dudas=v=>{
   const lang=curLang(),turns=chatTurns(lang);
   let th='';for(let i=0;i<turns.length;i++){const t=turns[i];if(t.role!=='user')continue;const a=turns[i+1]&&turns[i+1].role==='assistant'?turns[i+1]:null;th+=`<div class="qa"><p class="qq">${esc(t.content)}</p>${a?`<div class="ans">${fmt(a.content)}</div><div class="row"><button class="btn ghost sm" type="button" data-sv="${i}">${ic('book',14)} Guardar en Mi gramática</button></div>`:''}</div>`}
   v.innerHTML=head('Dudas',`Pregunta lo que quieras sobre el ${LN[lang]}: gramática, vocabulario, cómo decir algo… Te explico cuándo y por qué se usa cada cosa, no solo cómo se forma.`)+aiNote()+`
+   <div class="row tabs"><a class="chip" href="#dudas" aria-pressed="true">Dudas</a><a class="chip" href="#pedir" aria-pressed="false">Pedir contenido</a></div>
    <section class="card"><div class="stack" data-thread>${th}</div>
     ${turns.length?'':'<p class="muted">Aún no has preguntado nada. Prueba con una de estas:</p>'}
     <div class="row">${SUGG[lang].map(q=>`<button class="chip" type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>

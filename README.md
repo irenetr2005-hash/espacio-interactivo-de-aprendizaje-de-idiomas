@@ -12,6 +12,7 @@ Se usa como artefacto de claude.ai: https://claude.ai/artifact/UpBaRT5RncF9pLJ9P
 - **Gramática** (libro por niveles y fichas propias) y **Mi diccionario** con temas y repaso espaciado.
 - **Práctica**: rephrasing, traducción en las dos direcciones, vocabulario, listening, exámenes tipo oficial y **Mis clases** (sube apuntes en PDF, Word o fotos).
 - **Dudas**: un profesor con IA que explica cuándo, por qué y cómo se usa cada cosa.
+- **Pedir contenido**: un chat que busca si un tema ya está en el cuaderno y, si no, crea un apartado nuevo con teoría y práctica en la parte que elijas.
 - **Canciones** como lecciones.
 
 ## Archivos
